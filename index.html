@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Asistencia 46" />
+  <title>Pronóstico de Asistencia (46)</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-wrap">
+        <img src="icon-192.png" alt="Icono App" class="app-logo" />
+        <div>
+          <h1>Pronóstico Asistencia</h1>
+          <p class="subtitle" id="meta-info">Cargando datos...</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-instalar" class="btn-install" type="button" title="Instalar app en el celular">
+          ⬇ Instalar
+        </button>
+        <span class="badge-motor">3.30</span>
+      </div>
+    </div>
+
+    <!-- Navegación principal entre pestañas -->
+    <nav class="main-tabs" role="tablist">
+      <button id="tab-btn-pronostico" class="main-tab active" type="button" data-tab="pronostico">
+        📋 Pronóstico
+      </button>
+      <button id="tab-btn-grafico" class="main-tab" type="button" data-tab="grafico">
+        📊 Gráfico Posiciones
+      </button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section id="install-help" class="card install-help hidden">
+      <div class="install-help-top">
+        <strong>Cómo instalar en tu celular</strong>
+        <button id="btn-cerrar-help" class="btn-close-help" type="button">✕</button>
+      </div>
+      <p id="install-help-text" class="sim-hint" style="margin-bottom:0;"></p>
+    </section>
+
+    <!-- ==========================================
+         PESTAÑA 1: PANEL PRINCIPAL DE PRONÓSTICO
+         ========================================== -->
+    <div id="view-pronostico" class="tab-view">
+      <!-- Cargar jornadas futuras directamente desde el celular -->
+      <section class="card carga-card">
+        <div class="sim-header">
+          <h2>Cargar jornada nueva</h2>
+          <button id="btn-toggle-carga" class="btn-action" type="button">+ Nueva</button>
+        </div>
+        <p class="sim-hint">Al guardar: 1) suma en el gráfico según turno (Mañana / Noche) y posición 1–46, y 2) actualiza faltas y porcentajes.</p>
+
+        <div id="panel-carga" class="panel-carga hidden">
+          <form id="form-jornada">
+            <div class="carga-grid-3">
+              <div>
+                <label for="inp-fecha" class="lbl-campo">Fecha</label>
+                <input type="date" id="inp-fecha" />
+              </div>
+              <div>
+                <label for="sel-turno" class="lbl-campo">Turno</label>
+                <select id="sel-turno" aria-label="Seleccionar turno">
+                  <option value="manana">☀ Mañana</option>
+                  <option value="noche">🌙 Noche</option>
+                </select>
+              </div>
+              <div>
+                <label for="inp-ids" class="lbl-campo">IDs rápidos</label>
+                <input type="text" id="inp-ids" placeholder="Ej: 1, 5, 23..." />
+              </div>
+            </div>
+
+            <span class="lbl-campo" style="display:block; margin-top:8px;">O tildá quiénes asistieron (1–46):</span>
+            <div id="grilla-asistentes" class="grilla-asistentes"></div>
+
+            <div class="carga-actions">
+              <button type="submit" class="btn-action">Guardar jornada</button>
+              <button type="button" id="btn-exportar-extra" class="btn-secondary">Exportar JSON</button>
+              <button type="button" id="btn-borrar-extra" class="btn-danger">Limpiar extras</button>
+            </div>
+            <p id="msg-carga" class="msg-carga"></p>
+          </form>
+
+          <div id="lista-extra" class="lista-extra"></div>
+        </div>
+      </section>
+
+      <!-- Selector de jornada y filtros -->
+      <section class="card controls-card">
+        <div class="segmented" role="tablist">
+          <button id="btn-dom" class="seg-btn active" type="button">
+            Domingo <span id="lbl-fecha-dom" class="seg-date"></span>
+          </button>
+          <button id="btn-mie" class="seg-btn" type="button">
+            Miércoles <span id="lbl-fecha-mie" class="seg-date"></span>
+          </button>
+        </div>
+
+        <div class="filters-row">
+          <input type="search" id="buscador" placeholder="Buscar #ID o nombre..." autocomplete="off" />
+          <select id="filtro-bloque" aria-label="Filtrar por bloque">
+            <option value="TODOS">Todos (46)</option>
+            <option value="SR">SR (1–11)</option>
+            <option value="AR">AR (12–22)</option>
+            <option value="BR">BR (23–33)</option>
+            <option value="TN">TN (34–44)</option>
+            <option value="BG">BG (45–46)</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Resumen y Top 11 -->
+      <section class="card summary-card">
+        <div class="summary-grid">
+          <div class="stat-box">
+            <span class="stat-label">Cupo objetivo</span>
+            <strong class="stat-val" id="stat-cupo">11</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Jornadas base</span>
+            <strong class="stat-val" id="stat-jornadas">203</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Esperanza Top 11</span>
+            <strong class="stat-val" id="stat-esperanza">—</strong>
+          </div>
+        </div>
+
+        <div class="patron-box">
+          <span class="patron-title">Patrón de faltas (Top 11):</span>
+          <div id="patron-chips" class="chips-wrap"></div>
+        </div>
+      </section>
+
+      <!-- Simulador rápido de jornada en celular -->
+      <section class="card sim-card">
+        <div class="sim-header">
+          <h2>Simulador rápido (JS en vivo)</h2>
+          <button id="btn-simular" class="btn-action" type="button">Sortear 11</button>
+        </div>
+        <p class="sim-hint">Pondera probabilidades del motor directamente en tu celular.</p>
+        <div id="sim-resultado" class="sim-result hidden"></div>
+      </section>
+
+      <!-- Ranking completo -->
+      <section class="card list-card">
+        <div class="list-header">
+          <h2>Ranking completo</h2>
+          <span id="contador-lista" class="count-pill">46</span>
+        </div>
+        <div id="lista-ranking" class="ranking-list"></div>
+      </section>
+    </div>
+
+    <!-- ==========================================
+         PESTAÑA 2: GRÁFICO DE POSICIONES (1 AL 46)
+         ========================================== -->
+    <div id="view-grafico" class="tab-view hidden">
+      <section class="card">
+        <div class="sim-header">
+          <h2>Posiciones (1° al 46°) por Turno</h2>
+          <div class="chart-type-toggle">
+            <button id="btn-chart-bar" class="mini-toggle active" type="button">Barras</button>
+            <button id="btn-chart-line" class="mini-toggle" type="button">Línea</button>
+          </div>
+        </div>
+        <p class="sim-hint">
+          Discrimina en dos colores cada vez que cargás una jornada: <strong>Turno Mañana</strong> vs <strong>Turno Noche</strong>, según el puesto (1° al 46°) en el que estaba quien asistió.
+        </p>
+
+        <div class="summary-grid">
+          <div class="stat-box">
+            <span class="stat-label">Jor. Mañana</span>
+            <strong class="stat-val val-manana" id="chart-stat-manana">0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Jor. Noche</span>
+            <strong class="stat-val val-noche" id="chart-stat-noche">0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Puesto top</span>
+            <strong class="stat-val" id="chart-stat-mejor">—</strong>
+          </div>
+        </div>
+
+        <div class="chart-wrapper">
+          <canvas id="canvas-posiciones"></canvas>
+        </div>
+        <p class="chart-legend">
+          <span class="dot-manana"></span> Turno Mañana &nbsp;&nbsp;
+          <span class="dot-noche"></span> Turno Noche
+        </p>
+      </section>
+
+      <section class="card">
+        <div class="list-header">
+          <h2>Detalle por posición (1° al 46°)</h2>
+          <span id="chart-total-hits" class="count-pill">0 aciertos</span>
+        </div>
+        <div id="tabla-posiciones" class="pos-table-grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>PWA instalable · Turnos Mañana/Noche · Motor ML 3.30</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
