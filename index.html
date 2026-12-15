@@ -170,16 +170,23 @@
          ========================================== -->
     <div id="view-grafico" class="tab-view hidden">
       <section class="card">
-        <div class="sim-header">
+        <div class="sim-header" style="flex-wrap:wrap; gap:6px;">
           <h2>Posiciones (1° al 46°)</h2>
-          <div class="chart-type-toggle">
-            <button id="btn-chart-hbar" class="mini-toggle active" type="button">Horizontal</button>
-            <button id="btn-chart-bar" class="mini-toggle" type="button">Barras</button>
-            <button id="btn-chart-line" class="mini-toggle" type="button">Línea</button>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <div class="chart-type-toggle" title="Cantidad de últimos sorteos a mostrar">
+              <button id="btn-win-3" class="mini-toggle active" type="button">Últ. 3</button>
+              <button id="btn-win-5" class="mini-toggle" type="button">Últ. 5</button>
+              <button id="btn-win-all" class="mini-toggle" type="button">Todos</button>
+            </div>
+            <div class="chart-type-toggle">
+              <button id="btn-chart-hbar" class="mini-toggle active" type="button">Horizontal</button>
+              <button id="btn-chart-bar" class="mini-toggle" type="button">Barras</button>
+              <button id="btn-chart-line" class="mini-toggle" type="button">Línea</button>
+            </div>
           </div>
         </div>
-        <p class="sim-hint">
-          Cada posición (<strong>1° a 46°</strong>) muestra por separado <strong>Mañana</strong> y <strong>Noche</strong> sin encimarse, sumando indistintamente los turnos.
+        <p class="sim-hint" id="chart-window-hint">
+          Ventana móvil de los <strong>últimos 3 sorteos/jornadas</strong> cargados: muestra <strong>Mañana</strong> y <strong>Noche</strong> por posición (<strong>1° a 46°</strong>) sin encimarse.
         </p>
 
         <div class="summary-grid">
