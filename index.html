@@ -166,56 +166,65 @@
     </div>
 
     <!-- ==========================================
-         PESTAÑA 2: GRÁFICO DE POSICIONES (1 AL 46)
+         PESTAÑA 2: MAPA DE BRUMA POR ZONAS (1 AL 46)
          ========================================== -->
     <div id="view-grafico" class="tab-view hidden">
       <section class="card">
         <div class="sim-header" style="flex-wrap:wrap; gap:6px;">
-          <h2>Posiciones (1° al 46°)</h2>
+          <h2>Mapa de Bruma (1° al 46°)</h2>
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <div class="chart-type-toggle" title="Filtrar turno en el gráfico">
+              <button id="btn-turno-manana" class="mini-toggle active" type="button">☀ Mañana</button>
+              <button id="btn-turno-ambos" class="mini-toggle" type="button">Ambos</button>
+              <button id="btn-turno-noche" class="mini-toggle" type="button">🌙 Noche</button>
+            </div>
             <div class="chart-type-toggle" title="Cantidad de últimos sorteos a mostrar">
               <button id="btn-win-3" class="mini-toggle active" type="button">Últ. 3</button>
               <button id="btn-win-5" class="mini-toggle" type="button">Últ. 5</button>
               <button id="btn-win-all" class="mini-toggle" type="button">Todos</button>
             </div>
             <div class="chart-type-toggle">
-              <button id="btn-chart-hbar" class="mini-toggle active" type="button">Horizontal</button>
+              <button id="btn-chart-cloud" class="mini-toggle active" type="button">☁ Bruma</button>
+              <button id="btn-chart-hbar" class="mini-toggle" type="button">Lista</button>
               <button id="btn-chart-bar" class="mini-toggle" type="button">Barras</button>
-              <button id="btn-chart-line" class="mini-toggle" type="button">Línea</button>
             </div>
           </div>
         </div>
         <p class="sim-hint" id="chart-window-hint">
-          Ventana móvil de los <strong>últimos 3 sorteos/jornadas</strong> cargados: muestra <strong>Mañana</strong> y <strong>Noche</strong> por posición (<strong>1° a 46°</strong>) sin encimarse.
+          Bruma de densidad ponderada (<strong>Últ. 3 · Solo Mañana</strong>): resalta concentraciones calientes por zona entre el <strong>1° y el 46°</strong> sin ruido puntual.
         </p>
 
         <div class="summary-grid">
           <div class="stat-box">
-            <span class="stat-label">Jor. Mañana</span>
+            <span class="stat-label" id="lbl-stat-1">Jor. Mañana</span>
             <strong class="stat-val val-manana" id="chart-stat-manana">0</strong>
           </div>
           <div class="stat-box">
-            <span class="stat-label">Jor. Noche</span>
-            <strong class="stat-val val-noche" id="chart-stat-noche">0</strong>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">Puesto top</span>
+            <span class="stat-label">Zona caliente</span>
             <strong class="stat-val" id="chart-stat-mejor">—</strong>
           </div>
+          <div class="stat-box">
+            <span class="stat-label">Foco pico</span>
+            <strong class="stat-val val-noche" id="chart-stat-pico">—</strong>
+          </div>
         </div>
 
-        <p class="chart-legend">
-          <span class="dot-manana"></span> Turno Mañana &nbsp;&nbsp;
-          <span class="dot-noche"></span> Turno Noche
+        <p class="chart-legend" id="chart-legend-box">
+          <span class="dot-manana"></span> Baja densidad &nbsp;→&nbsp;
+          <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#f97316;vertical-align:middle;"></span> Media &nbsp;→&nbsp;
+          <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#ef4444;box-shadow:0 0 8px #ef4444;vertical-align:middle;"></span> Núcleo caliente
         </p>
 
-        <!-- Vista Horizontal hacia abajo (1° a 46°) -->
-        <div id="hbar-posiciones" class="hbar-list"></div>
-
-        <!-- Vista Canvas (Barras verticales o Línea con dos series) -->
-        <div id="canvas-wrap" class="chart-wrapper hidden">
+        <!-- Vista Canvas Principal (Bruma estilo Uber / Barras) -->
+        <div id="canvas-wrap" class="chart-wrapper">
           <canvas id="canvas-posiciones"></canvas>
         </div>
+
+        <!-- Desglose rápido de las 5 zonas -->
+        <div id="zonas-resumen" style="display:grid; grid-template-columns: repeat(5, 1fr); gap:6px; margin-top:10px;"></div>
+
+        <!-- Vista Lista Horizontal opcional (1° a 46°) -->
+        <div id="hbar-posiciones" class="hbar-list hidden" style="margin-top:10px;"></div>
       </section>
     </div>
   </main>
