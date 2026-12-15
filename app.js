@@ -9,8 +9,9 @@ let jornadasExtra = [];
 let posManana = new Array(46).fill(0);
 let posNoche = new Array(46).fill(0);
 
-// "hbar" (horizontal hacia abajo, por defecto), "bar" (barras verticales lado a lado), "line" (dos líneas)
-let tipoGrafico = "hbar";
+// "cloud" (bruma ponderada por zonas, por defecto), "hbar" (lista horizontal), "bar" (barras)
+let tipoGrafico = "cloud";
+let filtroTurnoGrafico = "manana"; // "manana" (por defecto, sin ruido de tarde/noche), "ambos", "noche"
 let ventanaGrafico = 3; // 3, 5 o 0 (todos)
 let pestanaActiva = "pronostico";
 
@@ -350,30 +351,102 @@ function borrarTodasExtra() {
   document.getElementById("msg-carga").textContent = "Se borraron las jornadas y se reinició el gráfico.";
 }
 
+function calcularDensidadBruma(arr) {
+  // Suavizado Gaussiano (KDE) sobre 1..46 para transformar puntos aislados en zonas de concentración tipo mapa de calor Uber
+  const sigma = 2.15;
+  const twoSigmaSq = 2 * sigma * sigma;
+  const densidad = new Array(46).fill(0);
+  for (let x = 0; x < 46; x++) {
+    let suma = 0;
+    for (let i = 0; i < 46; i++) {
+      if (arr[i] > 0) {
+        const d = x - i;
+        suma += arr[i] * Math.exp(-(d * d) / twoSigmaSq);
+      }
+    }
+    densidad[x] = suma;
+  }
+  return densidad;
+}
+
+function obtenerSerieActiva() {
+  if (filtroTurnoGrafico === "manana") return [...posManana];
+  if (filtroTurnoGrafico === "noche") return [...posNoche];
+  return posManana.map((m, i) => m + posNoche[i]);
+}
+
 function renderizarGraficoPosiciones() {
   const tramo = ventanaGrafico > 0 ? jornadasExtra.slice(-ventanaGrafico) : jornadasExtra;
-  const cantJorM = tramo.filter((j) => j.turno !== "noche").length;
-  const cantJorN = tramo.filter((j) => j.turno === "noche").length;
+  const tramoFiltrado = filtroTurnoGrafico === "ambos"
+    ? tramo
+    : tramo.filter((j) => (filtroTurnoGrafico === "noche" ? j.turno === "noche" : j.turno !== "noche"));
 
-  const totalM = posManana.reduce((a, b) => a + b, 0);
-  const totalN = posNoche.reduce((a, b) => a + b, 0);
+  const serie = obtenerSerieActiva();
+  const densidad = calcularDensidadBruma(serie);
 
-  const totalesPorPos = posManana.map((m, idx) => m + posNoche[idx]);
-  const maxVal = Math.max(...posManana, ...posNoche, 1);
-  const maxSuma = Math.max(...totalesPorPos, 0);
+  const totalHits = serie.reduce((a, b) => a + b, 0);
+  const maxSerie = Math.max(...serie, 1);
+  const maxDens = Math.max(...densidad, 0.001);
 
-  let mejorPos = "—";
-  if (maxSuma > 0) {
-    const idxBest = totalesPorPos.indexOf(maxSuma);
-    mejorPos = `${idxBest + 1}° (${maxSuma})`;
+  // Calcular concentración por las 5 zonas del padrón (1-11, 12-22, 23-33, 34-44, 45-46)
+  const definicionZonas = [
+    { nombre: "Z1 (1-11)", ini: 0, fin: 10 },
+    { nombre: "Z2 (12-22)", ini: 11, fin: 21 },
+    { nombre: "Z3 (23-33)", ini: 22, fin: 32 },
+    { nombre: "Z4 (34-44)", ini: 33, fin: 43 },
+    { nombre: "Z5 (45-46)", ini: 44, fin: 45 }
+  ];
+
+  const pesosZonas = definicionZonas.map((z) => {
+    let suma = 0;
+    for (let k = z.ini; k <= z.fin; k++) suma += densidad[k];
+    return { ...z, peso: suma };
+  });
+  const totalPesoZonas = pesosZonas.reduce((acc, z) => acc + z.peso, 0) || 1;
+
+  // Zona más caliente y pico de bruma
+  let zonaTop = "—";
+  let picoStr = "—";
+  if (totalHits > 0) {
+    const mejorZ = [...pesosZonas].sort((a, b) => b.peso - a.peso)[0];
+    const pctZ = Math.round((mejorZ.peso / totalPesoZonas) * 100);
+    zonaTop = `${mejorZ.nombre.split(" ")[0]} (${pctZ}%)`;
+
+    const idxPico = densidad.indexOf(Math.max(...densidad));
+    const rIni = Math.max(1, idxPico + 1 - 2);
+    const rFin = Math.min(46, idxPico + 1 + 2);
+    picoStr = `${rIni}°–${rFin}°`;
   }
 
+  const lbl1 = document.getElementById("lbl-stat-1");
+  if (lbl1) {
+    lbl1.textContent = filtroTurnoGrafico === "manana"
+      ? "Jor. Mañana"
+      : (filtroTurnoGrafico === "noche" ? "Jor. Noche" : "Jor. Totales");
+  }
   const elM = document.getElementById("chart-stat-manana");
-  if (elM) elM.textContent = `${cantJorM} (${totalM})`;
-  const elN = document.getElementById("chart-stat-noche");
-  if (elN) elN.textContent = `${cantJorN} (${totalN})`;
+  if (elM) elM.textContent = `${tramoFiltrado.length} (${totalHits})`;
   const elMej = document.getElementById("chart-stat-mejor");
-  if (elMej) elMej.textContent = mejorPos;
+  if (elMej) elMej.textContent = zonaTop;
+  const elPico = document.getElementById("chart-stat-pico");
+  if (elPico) elPico.textContent = picoStr;
+
+  // Renderizar tarjetas compactas de las 5 zonas
+  const zonasBox = document.getElementById("zonas-resumen");
+  if (zonasBox) {
+    zonasBox.innerHTML = pesosZonas.map((z) => {
+      const pct = totalHits > 0 ? Math.round((z.peso / totalPesoZonas) * 100) : 0;
+      const alpha = totalHits > 0 ? Math.min(0.45, 0.08 + (pct / 100) * 0.65) : 0.06;
+      const borderCol = pct >= 28 ? "rgba(239,68,68,0.65)" : (pct >= 18 ? "rgba(249,115,22,0.45)" : "rgba(148,163,184,0.18)");
+      return `
+        <div style="background:rgba(249,115,22,${alpha.toFixed(2)}); border:1px solid ${borderCol}; border-radius:8px; padding:6px 4px; text-align:center;">
+          <div style="font-size:10px; color:#cbd5e1; font-weight:600;">${z.nombre.split(" ")[0]}</div>
+          <div style="font-size:12px; font-weight:700; color:#fff;">${pct}%</div>
+          <div style="font-size:9px; color:#94a3b8;">${z.ini + 1}–${z.fin + 1}</div>
+        </div>
+      `;
+    }).join("");
+  }
 
   const hbarEl = document.getElementById("hbar-posiciones");
   const canvasWrap = document.getElementById("canvas-wrap");
@@ -384,20 +457,17 @@ function renderizarGraficoPosiciones() {
       hbarEl.classList.remove("hidden");
       hbarEl.innerHTML = Array.from({ length: 46 }, (_, idx) => {
         const pos = idx + 1;
-        const mVal = posManana[idx];
-        const nVal = posNoche[idx];
-        const wM = Math.min(100, Math.round((mVal / maxVal) * 100));
-        const wN = Math.min(100, Math.round((nVal / maxVal) * 100));
+        const val = serie[idx];
+        const densNorm = totalHits > 0 ? Math.round((densidad[idx] / maxDens) * 100) : 0;
+        const wBar = Math.min(100, densNorm);
         return `
           <div class="hbar-row">
             <span class="hbar-pos">${pos}°</span>
             <div class="hbar-bars">
-              <div class="hbar-track"><div class="hbar-fill-m" style="width:${wM}%"></div></div>
-              <div class="hbar-track"><div class="hbar-fill-n" style="width:${wN}%"></div></div>
+              <div class="hbar-track"><div class="hbar-fill-m" style="width:${wBar}%; background: linear-gradient(90deg, #fbbf24, #ef4444);"></div></div>
             </div>
             <div class="hbar-nums">
-              <span class="num-m">${mVal}</span>
-              <span class="num-n">${nVal}</span>
+              <span class="num-m">${val}</span>
             </div>
           </div>
         `;
@@ -414,7 +484,7 @@ function renderizarGraficoPosiciones() {
   const dpr = window.devicePixelRatio || 1;
   const rect = canvas.getBoundingClientRect();
   const width = Math.max(300, rect.width || 320);
-  const height = 225;
+  const height = 235;
 
   canvas.width = width * dpr;
   canvas.height = height * dpr;
@@ -422,97 +492,125 @@ function renderizarGraficoPosiciones() {
   ctx.scale(dpr, dpr);
   ctx.clearRect(0, 0, width, height);
 
-  const padLeft = 26;
-  const padRight = 10;
-  const padTop = 16;
-  const padBottom = 24;
+  const padLeft = 14;
+  const padRight = 14;
+  const padTop = 18;
+  const padBottom = 26;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
-
-  const yMax = Math.max(3, maxVal + 1);
-
-  ctx.strokeStyle = "#1e293b";
-  ctx.lineWidth = 1;
-  ctx.font = "10px sans-serif";
-  ctx.fillStyle = "#94a3b8";
-  ctx.textAlign = "right";
-
-  const steps = Math.min(5, yMax);
-  for (let s = 0; s <= steps; s++) {
-    const valY = Math.round((yMax / steps) * s);
-    const y = padTop + plotH - (valY / yMax) * plotH;
-    ctx.beginPath();
-    ctx.moveTo(padLeft, y);
-    ctx.lineTo(width - padRight, y);
-    ctx.stroke();
-    ctx.fillText(String(valY), padLeft - 5, y + 3);
-  }
-
   const slotW = plotW / 46;
 
-  if (tipoGrafico === "bar") {
-    // Barras lado a lado (sin encimarse) para cada posición 1..46
-    for (let i = 0; i < 46; i++) {
-      const mVal = posManana[i];
-      const nVal = posNoche[i];
-      const hM = (mVal / yMax) * plotH;
-      const hN = (nVal / yMax) * plotH;
-      const groupX = padLeft + i * slotW + 1;
-      const groupW = Math.max(3, slotW - 2);
-      const halfW = Math.max(1.5, groupW / 2 - 0.5);
-      const baseY = padTop + plotH;
-
-      if (mVal > 0) {
-        ctx.fillStyle = COLOR_MANANA;
-        ctx.fillRect(groupX, baseY - hM, halfW, hM);
-      } else {
-        ctx.fillStyle = "rgba(251, 191, 36, 0.16)";
-        ctx.fillRect(groupX, baseY - 1.5, halfW, 1.5);
-      }
-
-      if (nVal > 0) {
-        ctx.fillStyle = COLOR_NOCHE;
-        ctx.fillRect(groupX + halfW + 1, baseY - hN, halfW, hN);
-      } else {
-        ctx.fillStyle = "rgba(192, 132, 252, 0.16)";
-        ctx.fillRect(groupX + halfW + 1, baseY - 1.5, halfW, 1.5);
-      }
-    }
-  } else {
-    // Gráfico de línea con dos series (Mañana y Noche)
-    const drawSerie = (arr, color) => {
+  // Fondo sutil dividido en las 5 zonas
+  definicionZonas.forEach((z, idxZ) => {
+    const x0 = padLeft + z.ini * slotW;
+    const wZ = (z.fin - z.ini + 1) * slotW;
+    ctx.fillStyle = idxZ % 2 === 0 ? "rgba(15, 23, 42, 0.55)" : "rgba(30, 41, 59, 0.35)";
+    ctx.fillRect(x0, padTop, wZ, plotH);
+    if (idxZ > 0) {
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+      ctx.setLineDash([3, 3]);
       ctx.beginPath();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
+      ctx.moveTo(x0, padTop);
+      ctx.lineTo(x0, padTop + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  });
+
+  if (tipoGrafico === "cloud") {
+    // 1) Capa de Bruma / Nubes de calor estilo Uber Driver
+    if (totalHits > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+
+      for (let i = 0; i < 46; i++) {
+        const dNorm = densidad[i] / maxDens; // 0..1
+        if (dNorm < 0.08) continue;
+
+        const cx = padLeft + (i + 0.5) * slotW;
+        const cy = padTop + plotH * (0.58 - dNorm * 0.22);
+        const radius = slotW * (2.6 + dNorm * 3.4);
+
+        const grad = ctx.createRadialGradient(cx, cy, radius * 0.08, cx, cy, radius);
+        if (dNorm >= 0.72) {
+          grad.addColorStop(0, `rgba(239, 68, 68, ${(0.34 * dNorm).toFixed(3)})`);
+          grad.addColorStop(0.45, `rgba(249, 115, 22, ${(0.22 * dNorm).toFixed(3)})`);
+          grad.addColorStop(1, "rgba(249, 115, 22, 0)");
+        } else if (dNorm >= 0.38) {
+          grad.addColorStop(0, `rgba(245, 158, 11, ${(0.26 * dNorm).toFixed(3)})`);
+          grad.addColorStop(0.55, `rgba(251, 191, 36, ${(0.12 * dNorm).toFixed(3)})`);
+          grad.addColorStop(1, "rgba(251, 191, 36, 0)");
+        } else {
+          grad.addColorStop(0, `rgba(250, 204, 21, ${(0.16 * dNorm).toFixed(3)})`);
+          grad.addColorStop(1, "rgba(250, 204, 21, 0)");
+        }
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 2) Curva suave de envolvente de densidad encima de la bruma
+      ctx.beginPath();
       for (let i = 0; i < 46; i++) {
         const cx = padLeft + (i + 0.5) * slotW;
-        const cy = padTop + plotH - (arr[i] / yMax) * plotH;
+        const dNorm = densidad[i] / maxDens;
+        const cy = padTop + plotH - dNorm * (plotH * 0.78) - 6;
         if (i === 0) ctx.moveTo(cx, cy);
         else ctx.lineTo(cx, cy);
       }
+      ctx.strokeStyle = "rgba(253, 224, 71, 0.75)";
+      ctx.lineWidth = 1.8;
       ctx.stroke();
 
+      // 3) Destellos puntuales discretos donde cayó el sorteo
       for (let i = 0; i < 46; i++) {
-        const val = arr[i];
-        const cx = padLeft + (i + 0.5) * slotW;
-        const cy = padTop + plotH - (val / yMax) * plotH;
-        ctx.beginPath();
-        ctx.arc(cx, cy, val > 0 ? 3.2 : 1.5, 0, Math.PI * 2);
-        ctx.fillStyle = color;
-        ctx.fill();
+        if (serie[i] > 0) {
+          const cx = padLeft + (i + 0.5) * slotW;
+          const dNorm = densidad[i] / maxDens;
+          const cy = padTop + plotH - dNorm * (plotH * 0.78) - 6;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 2.3 + Math.min(2, serie[i] * 0.6), 0, Math.PI * 2);
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+        }
       }
-    };
+    } else {
+      ctx.fillStyle = "#64748b";
+      ctx.font = "12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Sin datos cargados para este filtro de turno", width / 2, padTop + plotH / 2);
+    }
+  } else {
+    // Barras limpias de la serie seleccionada
+    const yMax = Math.max(3, maxSerie + 1);
+    for (let i = 0; i < 46; i++) {
+      const val = serie[i];
+      const hVal = (val / yMax) * plotH;
+      const x = padLeft + i * slotW + 1.5;
+      const w = Math.max(2, slotW - 3);
+      const baseY = padTop + plotH;
 
-    drawSerie(posManana, COLOR_MANANA);
-    drawSerie(posNoche, COLOR_NOCHE);
+      if (val > 0) {
+        ctx.fillStyle = filtroTurnoGrafico === "noche" ? COLOR_NOCHE : COLOR_MANANA;
+        ctx.fillRect(x, baseY - hVal, w, hVal);
+      } else {
+        ctx.fillStyle = "rgba(148, 163, 184, 0.14)";
+        ctx.fillRect(x, baseY - 1.5, w, 1.5);
+      }
+    }
   }
 
+  // Eje X limpio (1 al 46)
   ctx.fillStyle = "#94a3b8";
+  ctx.font = "10px sans-serif";
   ctx.textAlign = "center";
-  const ticks = [1, 5, 11, 15, 20, 25, 30, 35, 40, 46];
+  const ticks = [1, 6, 11, 17, 22, 28, 33, 39, 44, 46];
   ticks.forEach((pos) => {
     const cx = padLeft + (pos - 0.5) * slotW;
-    ctx.fillText(String(pos), cx, height - 7);
+    ctx.fillText(String(pos), cx, height - 8);
   });
 }
 
@@ -732,11 +830,30 @@ document.getElementById("btn-borrar-extra").addEventListener("click", borrarToda
 document.getElementById("tab-btn-pronostico").addEventListener("click", () => cambiarPestana("pronostico"));
 document.getElementById("tab-btn-grafico").addEventListener("click", () => cambiarPestana("grafico"));
 
+function actualizarHintGrafico() {
+  const hint = document.getElementById("chart-window-hint");
+  if (!hint) return;
+  const txtTurno = filtroTurnoGrafico === "manana"
+    ? "Solo Mañana"
+    : (filtroTurnoGrafico === "noche" ? "Solo Noche" : "Mañana + Noche");
+  const txtWin = ventanaGrafico === 0 ? "Todas las jornadas" : `Últ. ${ventanaGrafico}`;
+  hint.innerHTML = `Bruma de densidad ponderada (<strong>${txtWin} · ${txtTurno}</strong>): resalta concentraciones calientes por zona entre el <strong>1° y el 46°</strong> sin ruido puntual.`;
+}
+
+function setTurnoGrafico(turno) {
+  filtroTurnoGrafico = turno;
+  document.getElementById("btn-turno-manana").classList.toggle("active", turno === "manana");
+  document.getElementById("btn-turno-ambos").classList.toggle("active", turno === "ambos");
+  document.getElementById("btn-turno-noche").classList.toggle("active", turno === "noche");
+  actualizarHintGrafico();
+  renderizarGraficoPosiciones();
+}
+
 function setTipoGrafico(tipo) {
   tipoGrafico = tipo;
+  document.getElementById("btn-chart-cloud").classList.toggle("active", tipo === "cloud");
   document.getElementById("btn-chart-hbar").classList.toggle("active", tipo === "hbar");
   document.getElementById("btn-chart-bar").classList.toggle("active", tipo === "bar");
-  document.getElementById("btn-chart-line").classList.toggle("active", tipo === "line");
   renderizarGraficoPosiciones();
 }
 
@@ -745,23 +862,22 @@ function setVentanaGrafico(n) {
   document.getElementById("btn-win-3").classList.toggle("active", n === 3);
   document.getElementById("btn-win-5").classList.toggle("active", n === 5);
   document.getElementById("btn-win-all").classList.toggle("active", n === 0);
-  const hint = document.getElementById("chart-window-hint");
-  if (hint) {
-    hint.innerHTML = n === 0
-      ? "Mostrando <strong>todas las jornadas</strong> cargadas: <strong>Mañana</strong> y <strong>Noche</strong> por posición (<strong>1° a 46°</strong>)."
-      : `Ventana móvil de los <strong>últimos ${n} sorteos/jornadas</strong> cargados: muestra <strong>Mañana</strong> y <strong>Noche</strong> por posición (<strong>1° a 46°</strong>) sin encimarse.`;
-  }
+  actualizarHintGrafico();
   recalcularConJornadasExtra();
   renderizarGraficoPosiciones();
 }
+
+document.getElementById("btn-turno-manana").addEventListener("click", () => setTurnoGrafico("manana"));
+document.getElementById("btn-turno-ambos").addEventListener("click", () => setTurnoGrafico("ambos"));
+document.getElementById("btn-turno-noche").addEventListener("click", () => setTurnoGrafico("noche"));
 
 document.getElementById("btn-win-3").addEventListener("click", () => setVentanaGrafico(3));
 document.getElementById("btn-win-5").addEventListener("click", () => setVentanaGrafico(5));
 document.getElementById("btn-win-all").addEventListener("click", () => setVentanaGrafico(0));
 
+document.getElementById("btn-chart-cloud").addEventListener("click", () => setTipoGrafico("cloud"));
 document.getElementById("btn-chart-hbar").addEventListener("click", () => setTipoGrafico("hbar"));
 document.getElementById("btn-chart-bar").addEventListener("click", () => setTipoGrafico("bar"));
-document.getElementById("btn-chart-line").addEventListener("click", () => setTipoGrafico("line"));
 
 window.addEventListener("resize", () => {
   if (pestanaActiva === "grafico" && tipoGrafico !== "hbar") renderizarGraficoPosiciones();
