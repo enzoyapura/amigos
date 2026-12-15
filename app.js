@@ -9,11 +9,12 @@ let jornadasExtra = [];
 let posManana = new Array(46).fill(0);
 let posNoche = new Array(46).fill(0);
 
-let tipoGrafico = "bar"; // "bar" o "line"
+// "hbar" (horizontal hacia abajo, por defecto), "bar" (barras verticales lado a lado), "line" (dos líneas)
+let tipoGrafico = "hbar";
 let pestanaActiva = "pronostico";
 
-const COLOR_MANANA = "#fbbf24"; // Ámbar / Dorado
-const COLOR_NOCHE = "#c084fc";  // Violeta / Lila
+const COLOR_MANANA = "#fbbf24";
+const COLOR_NOCHE = "#c084fc";
 
 const STORAGE_KEY = "asistencia_46_jornadas_extra_v1";
 
@@ -34,7 +35,6 @@ function guardarJornadasExtra() {
   } catch (_) {}
 }
 
-// Registrar Service Worker para PWA
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -97,7 +97,7 @@ function determinarCampoDiaPorFecha(fechaStr) {
 function recalcularConJornadasExtra() {
   if (!mlDataBase) return;
   const baseRanking = mlDataBase.ranking.map((r) => ({ ...r }));
-  let totalJornadas = mlDataBase.total_jornadas || 203;
+  let totalJornadas = mlDataBase.total_jornadas || 200;
   let cupoProm = mlDataBase.cupo_promedio || 11.19;
   let ultimaFecha = mlDataBase.actualizado_hasta || "";
   let proxDom = mlDataBase.proxima_fecha_domingo || "";
@@ -293,7 +293,7 @@ function guardarNuevaJornada(e) {
   }
   parsedIds.sort((a, b) => a - b);
 
-  const fechaFinal = fechaInput || mlData.proxima_fecha_domingo || "2026-12-15";
+  const fechaFinal = fechaInput || mlData.proxima_fecha_domingo || "2026-12-06";
   jornadasExtra.push({
     fecha: fechaFinal,
     turno: turnoVal,
@@ -351,10 +351,9 @@ function renderizarGraficoPosiciones() {
 
   const totalM = posManana.reduce((a, b) => a + b, 0);
   const totalN = posNoche.reduce((a, b) => a + b, 0);
-  const totalAciertos = totalM + totalN;
 
   const totalesPorPos = posManana.map((m, idx) => m + posNoche[idx]);
-  const maxVal = Math.max(...posManana, ...posNoche, 0);
+  const maxVal = Math.max(...posManana, ...posNoche, 1);
   const maxSuma = Math.max(...totalesPorPos, 0);
 
   let mejorPos = "—";
@@ -369,31 +368,41 @@ function renderizarGraficoPosiciones() {
   if (elN) elN.textContent = `${cantJorN} (${totalN})`;
   const elMej = document.getElementById("chart-stat-mejor");
   if (elMej) elMej.textContent = mejorPos;
-  const elTot = document.getElementById("chart-total-hits");
-  if (elTot) elTot.textContent = `${totalAciertos} ${totalAciertos === 1 ? "acierto" : "aciertos"}`;
 
-  // Grilla detalle 1° al 46° con ambos colores
-  const tablaEl = document.getElementById("tabla-posiciones");
-  if (tablaEl) {
-    tablaEl.innerHTML = totalesPorPos
-      .map((val, idx) => {
+  const hbarEl = document.getElementById("hbar-posiciones");
+  const canvasWrap = document.getElementById("canvas-wrap");
+
+  if (tipoGrafico === "hbar") {
+    if (canvasWrap) canvasWrap.classList.add("hidden");
+    if (hbarEl) {
+      hbarEl.classList.remove("hidden");
+      hbarEl.innerHTML = Array.from({ length: 46 }, (_, idx) => {
         const pos = idx + 1;
         const mVal = posManana[idx];
         const nVal = posNoche[idx];
+        const wM = Math.min(100, Math.round((mVal / maxVal) * 100));
+        const wN = Math.min(100, Math.round((nVal / maxVal) * 100));
         return `
-          <div class="pos-cell ${val > 0 ? "has-hits" : ""}">
-            <span class="pos-cell-rank">Pos ${pos}°</span>
-            <div class="pos-cell-counts">
-              <span class="cnt-m" title="Turno Mañana">${mVal}</span>
-              <span class="cnt-n" title="Turno Noche">${nVal}</span>
+          <div class="hbar-row">
+            <span class="hbar-pos">${pos}°</span>
+            <div class="hbar-bars">
+              <div class="hbar-track"><div class="hbar-fill-m" style="width:${wM}%"></div></div>
+              <div class="hbar-track"><div class="hbar-fill-n" style="width:${wN}%"></div></div>
+            </div>
+            <div class="hbar-nums">
+              <span class="num-m">${mVal}</span>
+              <span class="num-n">${nVal}</span>
             </div>
           </div>
         `;
-      })
-      .join("");
+      }).join("");
+    }
+    return;
   }
 
-  // Dibujar Canvas en dos colores (Mañana vs Noche)
+  if (hbarEl) hbarEl.classList.add("hidden");
+  if (canvasWrap) canvasWrap.classList.remove("hidden");
+
   const canvas = document.getElementById("canvas-posiciones");
   if (!canvas) return;
   const dpr = window.devicePixelRatio || 1;
@@ -414,7 +423,7 @@ function renderizarGraficoPosiciones() {
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
-  const yMax = Math.max(3, (tipoGrafico === "bar" ? maxSuma : maxVal) + 1);
+  const yMax = Math.max(3, maxVal + 1);
 
   ctx.strokeStyle = "#1e293b";
   ctx.lineWidth = 1;
@@ -436,32 +445,35 @@ function renderizarGraficoPosiciones() {
   const slotW = plotW / 46;
 
   if (tipoGrafico === "bar") {
-    // Barras discriminadas por color (Mañana abajo en ámbar, Noche encima en lila)
+    // Barras lado a lado (sin encimarse) para cada posición 1..46
     for (let i = 0; i < 46; i++) {
       const mVal = posManana[i];
       const nVal = posNoche[i];
       const hM = (mVal / yMax) * plotH;
       const hN = (nVal / yMax) * plotH;
-      const x = padLeft + i * slotW + 1;
-      const w = Math.max(2, slotW - 2);
-
+      const groupX = padLeft + i * slotW + 1;
+      const groupW = Math.max(3, slotW - 2);
+      const halfW = Math.max(1.5, groupW / 2 - 0.5);
       const baseY = padTop + plotH;
-      if (mVal === 0 && nVal === 0) {
-        ctx.fillStyle = "rgba(148, 163, 184, 0.16)";
-        ctx.fillRect(x, baseY - 2, w, 2);
+
+      if (mVal > 0) {
+        ctx.fillStyle = COLOR_MANANA;
+        ctx.fillRect(groupX, baseY - hM, halfW, hM);
       } else {
-        if (mVal > 0) {
-          ctx.fillStyle = COLOR_MANANA;
-          ctx.fillRect(x, baseY - hM, w, hM);
-        }
-        if (nVal > 0) {
-          ctx.fillStyle = COLOR_NOCHE;
-          ctx.fillRect(x, baseY - hM - hN, w, hN);
-        }
+        ctx.fillStyle = "rgba(251, 191, 36, 0.16)";
+        ctx.fillRect(groupX, baseY - 1.5, halfW, 1.5);
+      }
+
+      if (nVal > 0) {
+        ctx.fillStyle = COLOR_NOCHE;
+        ctx.fillRect(groupX + halfW + 1, baseY - hN, halfW, hN);
+      } else {
+        ctx.fillStyle = "rgba(192, 132, 252, 0.16)";
+        ctx.fillRect(groupX + halfW + 1, baseY - 1.5, halfW, 1.5);
       }
     }
   } else {
-    // Gráfico de línea con dos series de colores (Mañana y Noche)
+    // Gráfico de línea con dos series (Mañana y Noche)
     const drawSerie = (arr, color) => {
       ctx.beginPath();
       ctx.strokeStyle = color;
@@ -714,22 +726,20 @@ document.getElementById("btn-borrar-extra").addEventListener("click", borrarToda
 document.getElementById("tab-btn-pronostico").addEventListener("click", () => cambiarPestana("pronostico"));
 document.getElementById("tab-btn-grafico").addEventListener("click", () => cambiarPestana("grafico"));
 
-document.getElementById("btn-chart-bar").addEventListener("click", () => {
-  tipoGrafico = "bar";
-  document.getElementById("btn-chart-bar").classList.add("active");
-  document.getElementById("btn-chart-line").classList.remove("active");
+function setTipoGrafico(tipo) {
+  tipoGrafico = tipo;
+  document.getElementById("btn-chart-hbar").classList.toggle("active", tipo === "hbar");
+  document.getElementById("btn-chart-bar").classList.toggle("active", tipo === "bar");
+  document.getElementById("btn-chart-line").classList.toggle("active", tipo === "line");
   renderizarGraficoPosiciones();
-});
+}
 
-document.getElementById("btn-chart-line").addEventListener("click", () => {
-  tipoGrafico = "line";
-  document.getElementById("btn-chart-line").classList.add("active");
-  document.getElementById("btn-chart-bar").classList.remove("active");
-  renderizarGraficoPosiciones();
-});
+document.getElementById("btn-chart-hbar").addEventListener("click", () => setTipoGrafico("hbar"));
+document.getElementById("btn-chart-bar").addEventListener("click", () => setTipoGrafico("bar"));
+document.getElementById("btn-chart-line").addEventListener("click", () => setTipoGrafico("line"));
 
 window.addEventListener("resize", () => {
-  if (pestanaActiva === "grafico") renderizarGraficoPosiciones();
+  if (pestanaActiva === "grafico" && tipoGrafico !== "hbar") renderizarGraficoPosiciones();
 });
 
 iniciar();
