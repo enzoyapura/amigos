@@ -171,14 +171,15 @@
     <div id="view-grafico" class="tab-view hidden">
       <section class="card">
         <div class="sim-header">
-          <h2>Posiciones (1° al 46°) por Turno</h2>
+          <h2>Posiciones (1° al 46°)</h2>
           <div class="chart-type-toggle">
-            <button id="btn-chart-bar" class="mini-toggle active" type="button">Barras</button>
+            <button id="btn-chart-hbar" class="mini-toggle active" type="button">Horizontal</button>
+            <button id="btn-chart-bar" class="mini-toggle" type="button">Barras</button>
             <button id="btn-chart-line" class="mini-toggle" type="button">Línea</button>
           </div>
         </div>
         <p class="sim-hint">
-          Discrimina en dos colores cada vez que cargás una jornada: <strong>Turno Mañana</strong> vs <strong>Turno Noche</strong>, según el puesto (1° al 46°) en el que estaba quien asistió.
+          Cada posición (<strong>1° a 46°</strong>) muestra por separado <strong>Mañana</strong> y <strong>Noche</strong> sin encimarse, sumando indistintamente los turnos.
         </p>
 
         <div class="summary-grid">
@@ -196,21 +197,18 @@
           </div>
         </div>
 
-        <div class="chart-wrapper">
-          <canvas id="canvas-posiciones"></canvas>
-        </div>
         <p class="chart-legend">
           <span class="dot-manana"></span> Turno Mañana &nbsp;&nbsp;
           <span class="dot-noche"></span> Turno Noche
         </p>
-      </section>
 
-      <section class="card">
-        <div class="list-header">
-          <h2>Detalle por posición (1° al 46°)</h2>
-          <span id="chart-total-hits" class="count-pill">0 aciertos</span>
+        <!-- Vista Horizontal hacia abajo (1° a 46°) -->
+        <div id="hbar-posiciones" class="hbar-list"></div>
+
+        <!-- Vista Canvas (Barras verticales o Línea con dos series) -->
+        <div id="canvas-wrap" class="chart-wrapper hidden">
+          <canvas id="canvas-posiciones"></canvas>
         </div>
-        <div id="tabla-posiciones" class="pos-table-grid"></div>
       </section>
     </div>
   </main>
