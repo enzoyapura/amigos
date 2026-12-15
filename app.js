@@ -11,6 +11,7 @@ let posNoche = new Array(46).fill(0);
 
 // "hbar" (horizontal hacia abajo, por defecto), "bar" (barras verticales lado a lado), "line" (dos líneas)
 let tipoGrafico = "hbar";
+let ventanaGrafico = 3; // 3, 5 o 0 (todos)
 let pestanaActiva = "pronostico";
 
 const COLOR_MANANA = "#fbbf24";
@@ -109,9 +110,11 @@ function recalcularConJornadasExtra() {
   if (jornadasExtra.length > 0) {
     const byId = {};
     baseRanking.forEach((item) => { byId[item.id] = item; });
+    const ventanaInicio = ventanaGrafico > 0 ? Math.max(0, jornadasExtra.length - ventanaGrafico) : 0;
 
-    jornadasExtra.forEach((j) => {
+    jornadasExtra.forEach((j, idxJor) => {
       const turno = j.turno === "noche" ? "noche" : "manana";
+      const enVentana = idxJor >= ventanaInicio;
 
       // 1) Mirar posición (1..46) vigente en la lista antes de recalcular
       const campoOrden = j.dia === "miercoles"
@@ -130,10 +133,12 @@ function recalcularConJornadasExtra() {
       asistSet.forEach((idAsist) => {
         const pos = posAntes[idAsist];
         if (pos >= 1 && pos <= 46) {
-          if (turno === "noche") {
-            posNoche[pos - 1] += 1;
-          } else {
-            posManana[pos - 1] += 1;
+          if (enVentana) {
+            if (turno === "noche") {
+              posNoche[pos - 1] += 1;
+            } else {
+              posManana[pos - 1] += 1;
+            }
           }
           acertadas.push(pos);
         }
@@ -346,8 +351,9 @@ function borrarTodasExtra() {
 }
 
 function renderizarGraficoPosiciones() {
-  const cantJorM = jornadasExtra.filter((j) => j.turno !== "noche").length;
-  const cantJorN = jornadasExtra.filter((j) => j.turno === "noche").length;
+  const tramo = ventanaGrafico > 0 ? jornadasExtra.slice(-ventanaGrafico) : jornadasExtra;
+  const cantJorM = tramo.filter((j) => j.turno !== "noche").length;
+  const cantJorN = tramo.filter((j) => j.turno === "noche").length;
 
   const totalM = posManana.reduce((a, b) => a + b, 0);
   const totalN = posNoche.reduce((a, b) => a + b, 0);
@@ -733,6 +739,25 @@ function setTipoGrafico(tipo) {
   document.getElementById("btn-chart-line").classList.toggle("active", tipo === "line");
   renderizarGraficoPosiciones();
 }
+
+function setVentanaGrafico(n) {
+  ventanaGrafico = n;
+  document.getElementById("btn-win-3").classList.toggle("active", n === 3);
+  document.getElementById("btn-win-5").classList.toggle("active", n === 5);
+  document.getElementById("btn-win-all").classList.toggle("active", n === 0);
+  const hint = document.getElementById("chart-window-hint");
+  if (hint) {
+    hint.innerHTML = n === 0
+      ? "Mostrando <strong>todas las jornadas</strong> cargadas: <strong>Mañana</strong> y <strong>Noche</strong> por posición (<strong>1° a 46°</strong>)."
+      : `Ventana móvil de los <strong>últimos ${n} sorteos/jornadas</strong> cargados: muestra <strong>Mañana</strong> y <strong>Noche</strong> por posición (<strong>1° a 46°</strong>) sin encimarse.`;
+  }
+  recalcularConJornadasExtra();
+  renderizarGraficoPosiciones();
+}
+
+document.getElementById("btn-win-3").addEventListener("click", () => setVentanaGrafico(3));
+document.getElementById("btn-win-5").addEventListener("click", () => setVentanaGrafico(5));
+document.getElementById("btn-win-all").addEventListener("click", () => setVentanaGrafico(0));
 
 document.getElementById("btn-chart-hbar").addEventListener("click", () => setTipoGrafico("hbar"));
 document.getElementById("btn-chart-bar").addEventListener("click", () => setTipoGrafico("bar"));
