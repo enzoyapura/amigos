@@ -1,405 +1,405 @@
 {
   "motor": "ML + Azar 2.0 (RF + HistGradientBoosting + Monte Carlo 5000)",
-  "actualizado_hasta": "2026-12-09",
-  "total_jornadas": 203,
+  "actualizado_hasta": "2026-12-13",
+  "total_jornadas": 204,
   "cupo_promedio": 11.19,
   "cupo_objetivo": 11,
-  "proxima_fecha_domingo": "2026-12-13",
+  "proxima_fecha_domingo": "2026-12-20",
   "proxima_fecha_miercoles": "2026-12-16",
   "patron_faltas_domingo": [
     0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
+    2,
+    3,
     4,
+    4,
+    4,
+    5,
+    5,
     9,
-    18
+    15,
+    19
   ],
   "patron_faltas_miercoles": [
     0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
     1,
+    2,
+    3,
+    3,
+    3,
     4,
+    5,
     9,
-    18
+    15,
+    19
   ],
   "ranking": [
     {
-      "id": 29,
+      "id": 46,
+      "bloque": "BG",
+      "faltas": 0,
+      "prob_domingo": 35.4,
+      "prob_miercoles": 35.0,
+      "mc_dom_%": 32.0
+    },
+    {
+      "id": 12,
+      "bloque": "AR",
+      "faltas": 19,
+      "prob_domingo": 29.6,
+      "prob_miercoles": 30.8,
+      "mc_dom_%": 28.1
+    },
+    {
+      "id": 24,
       "bloque": "BR",
       "faltas": 9,
-      "prob_domingo": 31.8,
-      "prob_miercoles": 29.8,
-      "mc_dom_%": 29.3
+      "prob_domingo": 29.4,
+      "prob_miercoles": 27.5,
+      "mc_dom_%": 27.2
+    },
+    {
+      "id": 26,
+      "bloque": "BR",
+      "faltas": 2,
+      "prob_domingo": 28.9,
+      "prob_miercoles": 31.8,
+      "mc_dom_%": 27.0
+    },
+    {
+      "id": 37,
+      "bloque": "TN",
+      "faltas": 4,
+      "prob_domingo": 27.9,
+      "prob_miercoles": 29.9,
+      "mc_dom_%": 26.4
+    },
+    {
+      "id": 42,
+      "bloque": "TN",
+      "faltas": 15,
+      "prob_domingo": 27.1,
+      "prob_miercoles": 25.8,
+      "mc_dom_%": 26.0
+    },
+    {
+      "id": 1,
+      "bloque": "SR",
+      "faltas": 5,
+      "prob_domingo": 26.5,
+      "prob_miercoles": 28.7,
+      "mc_dom_%": 25.2
+    },
+    {
+      "id": 27,
+      "bloque": "BR",
+      "faltas": 3,
+      "prob_domingo": 26.3,
+      "prob_miercoles": 25.7,
+      "mc_dom_%": 26.0
+    },
+    {
+      "id": 33,
+      "bloque": "BR",
+      "faltas": 4,
+      "prob_domingo": 26.2,
+      "prob_miercoles": 25.1,
+      "mc_dom_%": 25.7
+    },
+    {
+      "id": 25,
+      "bloque": "BR",
+      "faltas": 5,
+      "prob_domingo": 26.1,
+      "prob_miercoles": 25.3,
+      "mc_dom_%": 25.7
+    },
+    {
+      "id": 22,
+      "bloque": "AR",
+      "faltas": 4,
+      "prob_domingo": 25.8,
+      "prob_miercoles": 24.8,
+      "mc_dom_%": 26.1
     },
     {
       "id": 23,
       "bloque": "BR",
       "faltas": 0,
-      "prob_domingo": 30.6,
-      "prob_miercoles": 31.1,
-      "mc_dom_%": 28.3
+      "prob_domingo": 25.6,
+      "prob_miercoles": 24.3,
+      "mc_dom_%": 24.6
     },
     {
-      "id": 31,
+      "id": 9,
+      "bloque": "SR",
+      "faltas": 3,
+      "prob_domingo": 25.4,
+      "prob_miercoles": 26.5,
+      "mc_dom_%": 25.2
+    },
+    {
+      "id": 17,
+      "bloque": "AR",
+      "faltas": 3,
+      "prob_domingo": 25.3,
+      "prob_miercoles": 26.6,
+      "mc_dom_%": 25.5
+    },
+    {
+      "id": 29,
       "bloque": "BR",
-      "faltas": 0,
-      "prob_domingo": 29.8,
-      "prob_miercoles": 30.0,
-      "mc_dom_%": 28.3
+      "faltas": 10,
+      "prob_domingo": 25.2,
+      "prob_miercoles": 24.3,
+      "mc_dom_%": 24.9
+    },
+    {
+      "id": 19,
+      "bloque": "AR",
+      "faltas": 6,
+      "prob_domingo": 25.1,
+      "prob_miercoles": 24.3,
+      "mc_dom_%": 24.0
     },
     {
       "id": 5,
       "bloque": "SR",
-      "faltas": 0,
-      "prob_domingo": 28.8,
-      "prob_miercoles": 28.3,
-      "mc_dom_%": 27.2
+      "faltas": 1,
+      "prob_domingo": 24.9,
+      "prob_miercoles": 24.2,
+      "mc_dom_%": 25.3
     },
     {
-      "id": 1,
+      "id": 10,
       "bloque": "SR",
+      "faltas": 5,
+      "prob_domingo": 24.9,
+      "prob_miercoles": 24.4,
+      "mc_dom_%": 24.7
+    },
+    {
+      "id": 14,
+      "bloque": "AR",
       "faltas": 4,
-      "prob_domingo": 28.0,
-      "prob_miercoles": 27.5,
-      "mc_dom_%": 26.8
+      "prob_domingo": 24.8,
+      "prob_miercoles": 24.8,
+      "mc_dom_%": 24.2
     },
     {
-      "id": 16,
-      "bloque": "AR",
-      "faltas": 0,
-      "prob_domingo": 28.0,
-      "prob_miercoles": 27.2,
-      "mc_dom_%": 26.7
-    },
-    {
-      "id": 38,
-      "bloque": "TN",
-      "faltas": 0,
-      "prob_domingo": 27.9,
-      "prob_miercoles": 27.5,
-      "mc_dom_%": 26.5
-    },
-    {
-      "id": 2,
-      "bloque": "SR",
-      "faltas": 0,
-      "prob_domingo": 27.6,
-      "prob_miercoles": 28.6,
-      "mc_dom_%": 26.7
-    },
-    {
-      "id": 13,
-      "bloque": "AR",
-      "faltas": 0,
-      "prob_domingo": 27.1,
-      "prob_miercoles": 28.3,
-      "mc_dom_%": 25.8
+      "id": 32,
+      "bloque": "BR",
+      "faltas": 5,
+      "prob_domingo": 24.8,
+      "prob_miercoles": 24.5,
+      "mc_dom_%": 24.3
     },
     {
       "id": 21,
       "bloque": "AR",
       "faltas": 0,
-      "prob_domingo": 27.1,
-      "prob_miercoles": 26.6,
-      "mc_dom_%": 26.4
+      "prob_domingo": 24.7,
+      "prob_miercoles": 24.9,
+      "mc_dom_%": 24.8
     },
     {
-      "id": 12,
-      "bloque": "AR",
-      "faltas": 18,
-      "prob_domingo": 26.9,
-      "prob_miercoles": 27.8,
-      "mc_dom_%": 25.9
-    },
-    {
-      "id": 18,
-      "bloque": "AR",
-      "faltas": 1,
-      "prob_domingo": 26.8,
-      "prob_miercoles": 25.4,
-      "mc_dom_%": 26.4
-    },
-    {
-      "id": 6,
+      "id": 2,
       "bloque": "SR",
       "faltas": 1,
-      "prob_domingo": 26.3,
-      "prob_miercoles": 27.0,
-      "mc_dom_%": 25.7
-    },
-    {
-      "id": 10,
-      "bloque": "SR",
-      "faltas": 4,
-      "prob_domingo": 26.2,
-      "prob_miercoles": 26.1,
-      "mc_dom_%": 25.5
-    },
-    {
-      "id": 22,
-      "bloque": "AR",
-      "faltas": 3,
-      "prob_domingo": 26.2,
-      "prob_miercoles": 25.0,
-      "mc_dom_%": 26.0
+      "prob_domingo": 24.6,
+      "prob_miercoles": 27.5,
+      "mc_dom_%": 24.2
     },
     {
       "id": 7,
       "bloque": "SR",
+      "faltas": 3,
+      "prob_domingo": 24.4,
+      "prob_miercoles": 24.6,
+      "mc_dom_%": 24.0
+    },
+    {
+      "id": 36,
+      "bloque": "TN",
+      "faltas": 4,
+      "prob_domingo": 24.2,
+      "prob_miercoles": 23.7,
+      "mc_dom_%": 23.3
+    },
+    {
+      "id": 31,
+      "bloque": "BR",
+      "faltas": 0,
+      "prob_domingo": 24.1,
+      "prob_miercoles": 23.6,
+      "mc_dom_%": 23.9
+    },
+    {
+      "id": 20,
+      "bloque": "AR",
+      "faltas": 0,
+      "prob_domingo": 24.0,
+      "prob_miercoles": 22.9,
+      "mc_dom_%": 24.3
+    },
+    {
+      "id": 30,
+      "bloque": "BR",
+      "faltas": 0,
+      "prob_domingo": 24.0,
+      "prob_miercoles": 23.8,
+      "mc_dom_%": 23.7
+    },
+    {
+      "id": 6,
+      "bloque": "SR",
       "faltas": 2,
-      "prob_domingo": 26.1,
-      "prob_miercoles": 26.5,
-      "mc_dom_%": 25.0
+      "prob_domingo": 23.7,
+      "prob_miercoles": 24.1,
+      "mc_dom_%": 23.2
     },
     {
       "id": 34,
       "bloque": "TN",
       "faltas": 0,
-      "prob_domingo": 26.0,
-      "prob_miercoles": 26.2,
-      "mc_dom_%": 24.6
+      "prob_domingo": 23.6,
+      "prob_miercoles": 22.6,
+      "mc_dom_%": 24.0
     },
     {
       "id": 3,
       "bloque": "SR",
+      "faltas": 2,
+      "prob_domingo": 23.2,
+      "prob_miercoles": 23.9,
+      "mc_dom_%": 23.3
+    },
+    {
+      "id": 16,
+      "bloque": "AR",
       "faltas": 1,
-      "prob_domingo": 25.7,
-      "prob_miercoles": 27.7,
-      "mc_dom_%": 24.2
-    },
-    {
-      "id": 45,
-      "bloque": "BG",
-      "faltas": 0,
-      "prob_domingo": 25.7,
-      "prob_miercoles": 24.5,
-      "mc_dom_%": 25.2
-    },
-    {
-      "id": 14,
-      "bloque": "AR",
-      "faltas": 3,
-      "prob_domingo": 25.5,
-      "prob_miercoles": 26.2,
-      "mc_dom_%": 25.0
-    },
-    {
-      "id": 46,
-      "bloque": "BG",
-      "faltas": 8,
-      "prob_domingo": 25.4,
-      "prob_miercoles": 25.0,
-      "mc_dom_%": 25.2
-    },
-    {
-      "id": 19,
-      "bloque": "AR",
-      "faltas": 5,
-      "prob_domingo": 25.3,
-      "prob_miercoles": 24.7,
-      "mc_dom_%": 24.6
-    },
-    {
-      "id": 24,
-      "bloque": "BR",
-      "faltas": 8,
-      "prob_domingo": 25.3,
-      "prob_miercoles": 24.7,
-      "mc_dom_%": 24.0
+      "prob_domingo": 22.9,
+      "prob_miercoles": 23.0,
+      "mc_dom_%": 23.7
     },
     {
       "id": 28,
       "bloque": "BR",
-      "faltas": 6,
-      "prob_domingo": 25.3,
-      "prob_miercoles": 25.2,
+      "faltas": 7,
+      "prob_domingo": 22.9,
+      "prob_miercoles": 22.5,
+      "mc_dom_%": 21.0
+    },
+    {
+      "id": 18,
+      "bloque": "AR",
+      "faltas": 2,
+      "prob_domingo": 22.8,
+      "prob_miercoles": 21.9,
       "mc_dom_%": 23.7
     },
     {
-      "id": 32,
-      "bloque": "BR",
-      "faltas": 4,
-      "prob_domingo": 24.9,
-      "prob_miercoles": 24.9,
-      "mc_dom_%": 24.8
-    },
-    {
-      "id": 27,
-      "bloque": "BR",
-      "faltas": 2,
-      "prob_domingo": 24.5,
-      "prob_miercoles": 23.7,
-      "mc_dom_%": 24.6
-    },
-    {
-      "id": 17,
+      "id": 13,
       "bloque": "AR",
-      "faltas": 2,
-      "prob_domingo": 24.2,
-      "prob_miercoles": 24.1,
-      "mc_dom_%": 24.2
+      "faltas": 1,
+      "prob_domingo": 22.7,
+      "prob_miercoles": 22.8,
+      "mc_dom_%": 22.6
     },
     {
-      "id": 4,
-      "bloque": "SR",
-      "faltas": 5,
-      "prob_domingo": 24.1,
-      "prob_miercoles": 22.6,
-      "mc_dom_%": 23.8
-    },
-    {
-      "id": 30,
-      "bloque": "BR",
-      "faltas": 2,
-      "prob_domingo": 24.1,
-      "prob_miercoles": 24.3,
-      "mc_dom_%": 24.6
-    },
-    {
-      "id": 25,
-      "bloque": "BR",
-      "faltas": 4,
-      "prob_domingo": 23.2,
-      "prob_miercoles": 23.9,
-      "mc_dom_%": 23.5
-    },
-    {
-      "id": 33,
-      "bloque": "BR",
-      "faltas": 3,
-      "prob_domingo": 23.2,
-      "prob_miercoles": 22.2,
-      "mc_dom_%": 23.6
-    },
-    {
-      "id": 9,
-      "bloque": "SR",
-      "faltas": 2,
-      "prob_domingo": 22.8,
-      "prob_miercoles": 23.9,
-      "mc_dom_%": 22.7
+      "id": 38,
+      "bloque": "TN",
+      "faltas": 1,
+      "prob_domingo": 22.7,
+      "prob_miercoles": 22.7,
+      "mc_dom_%": 22.8
     },
     {
       "id": 8,
       "bloque": "SR",
-      "faltas": 3,
-      "prob_domingo": 22.7,
-      "prob_miercoles": 21.5,
-      "mc_dom_%": 23.9
+      "faltas": 0,
+      "prob_domingo": 22.6,
+      "prob_miercoles": 22.1,
+      "mc_dom_%": 23.5
+    },
+    {
+      "id": 4,
+      "bloque": "SR",
+      "faltas": 0,
+      "prob_domingo": 22.3,
+      "prob_miercoles": 21.3,
+      "mc_dom_%": 23.3
     },
     {
       "id": 15,
       "bloque": "AR",
-      "faltas": 17,
-      "prob_domingo": 22.6,
-      "prob_miercoles": 23.0,
-      "mc_dom_%": 22.6
-    },
-    {
-      "id": 20,
-      "bloque": "AR",
-      "faltas": 2,
-      "prob_domingo": 22.5,
-      "prob_miercoles": 20.5,
-      "mc_dom_%": 23.4
-    },
-    {
-      "id": 36,
-      "bloque": "TN",
-      "faltas": 3,
-      "prob_domingo": 21.4,
-      "prob_miercoles": 21.9,
-      "mc_dom_%": 21.7
+      "faltas": 0,
+      "prob_domingo": 22.1,
+      "prob_miercoles": 22.6,
+      "mc_dom_%": 21.1
     },
     {
       "id": 43,
       "bloque": "TN",
-      "faltas": 1,
-      "prob_domingo": 20.4,
-      "prob_miercoles": 20.8,
-      "mc_dom_%": 20.8
+      "faltas": 0,
+      "prob_domingo": 22.0,
+      "prob_miercoles": 21.9,
+      "mc_dom_%": 21.8
     },
     {
-      "id": 26,
-      "bloque": "BR",
+      "id": 45,
+      "bloque": "BG",
       "faltas": 1,
-      "prob_domingo": 20.2,
-      "prob_miercoles": 19.7,
-      "mc_dom_%": 21.0
+      "prob_domingo": 21.5,
+      "prob_miercoles": 21.2,
+      "mc_dom_%": 21.5
     },
     {
       "id": 11,
       "bloque": "SR",
-      "faltas": 2,
-      "prob_domingo": 19.9,
-      "prob_miercoles": 20.3,
-      "mc_dom_%": 19.6
-    },
-    {
-      "id": 42,
-      "bloque": "TN",
-      "faltas": 14,
-      "prob_domingo": 19.6,
-      "prob_miercoles": 20.5,
-      "mc_dom_%": 20.3
-    },
-    {
-      "id": 35,
-      "bloque": "TN",
-      "faltas": 0,
-      "prob_domingo": 19.2,
-      "prob_miercoles": 20.2,
-      "mc_dom_%": 18.4
-    },
-    {
-      "id": 44,
-      "bloque": "TN",
-      "faltas": 1,
-      "prob_domingo": 18.8,
-      "prob_miercoles": 20.4,
-      "mc_dom_%": 19.4
+      "faltas": 3,
+      "prob_domingo": 20.5,
+      "prob_miercoles": 20.7,
+      "mc_dom_%": 19.8
     },
     {
       "id": 40,
       "bloque": "TN",
-      "faltas": 1,
-      "prob_domingo": 18.5,
-      "prob_miercoles": 19.6,
-      "mc_dom_%": 19.1
+      "faltas": 2,
+      "prob_domingo": 20.1,
+      "prob_miercoles": 20.1,
+      "mc_dom_%": 20.5
     },
     {
-      "id": 37,
+      "id": 44,
       "bloque": "TN",
-      "faltas": 3,
-      "prob_domingo": 18.2,
-      "prob_miercoles": 17.8,
-      "mc_dom_%": 19.7
-    },
-    {
-      "id": 41,
-      "bloque": "TN",
-      "faltas": 1,
-      "prob_domingo": 17.9,
-      "prob_miercoles": 18.8,
-      "mc_dom_%": 18.4
+      "faltas": 2,
+      "prob_domingo": 20.1,
+      "prob_miercoles": 20.7,
+      "mc_dom_%": 20.3
     },
     {
       "id": 39,
       "bloque": "TN",
+      "faltas": 3,
+      "prob_domingo": 19.7,
+      "prob_miercoles": 19.6,
+      "mc_dom_%": 19.3
+    },
+    {
+      "id": 41,
+      "bloque": "TN",
       "faltas": 2,
-      "prob_domingo": 17.0,
-      "prob_miercoles": 17.5,
-      "mc_dom_%": 17.1
+      "prob_domingo": 19.5,
+      "prob_miercoles": 19.4,
+      "mc_dom_%": 19.7
+    },
+    {
+      "id": 35,
+      "bloque": "TN",
+      "faltas": 1,
+      "prob_domingo": 18.9,
+      "prob_miercoles": 20.7,
+      "mc_dom_%": 18.3
     }
   ]
 }
