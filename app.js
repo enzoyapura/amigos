@@ -19,6 +19,9 @@ const COLOR_MANANA = "#fbbf24";
 const COLOR_NOCHE = "#c084fc";
 
 const STORAGE_KEY = "asistencia_46_jornadas_extra_v1";
+const BRUMA_HISTORY_KEY = "asistencia_46_bruma_historial_v1";
+
+let historialBruma = [];
 
 function cargarJornadasGuardadas() {
   try {
@@ -34,6 +37,23 @@ function cargarJornadasGuardadas() {
 function guardarJornadasExtra() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(jornadasExtra));
+  } catch (_) {}
+}
+
+function cargarHistorialBruma() {
+  try {
+    const raw = localStorage.getItem(BRUMA_HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function guardarHistorialBruma() {
+  try {
+    localStorage.setItem(BRUMA_HISTORY_KEY, JSON.stringify(historialBruma));
   } catch (_) {}
 }
 
@@ -108,16 +128,33 @@ function recalcularConJornadasExtra() {
   posManana = new Array(46).fill(0);
   posNoche = new Array(46).fill(0);
 
+  const byId = {};
+  baseRanking.forEach((item) => { byId[item.id] = item; });
+
+  // A) Registrar posiciones en historialBruma (persiste aunque limpies las cargas)
+  if (historialBruma.length > 0) {
+    const winBrumaInicio = ventanaGrafico > 0 ? Math.max(0, historialBruma.length - ventanaGrafico) : 0;
+    historialBruma.forEach((h, idxH) => {
+      const turno = h.turno === "noche" ? "noche" : "manana";
+      const enVentana = idxH >= winBrumaInicio;
+      const posiciones = Array.isArray(h.posiciones) ? h.posiciones : [];
+      if (enVentana) {
+        posiciones.forEach((pos) => {
+          const pNum = Number(pos);
+          if (pNum >= 1 && pNum <= 46) {
+            if (turno === "noche") posNoche[pNum - 1] += 1;
+            else posManana[pNum - 1] += 1;
+          }
+        });
+      }
+    });
+  }
+
+  // B) Aplicar jornadasExtra pendientes de consolidar en pronostico_ml.json
   if (jornadasExtra.length > 0) {
-    const byId = {};
-    baseRanking.forEach((item) => { byId[item.id] = item; });
-    const ventanaInicio = ventanaGrafico > 0 ? Math.max(0, jornadasExtra.length - ventanaGrafico) : 0;
-
-    jornadasExtra.forEach((j, idxJor) => {
+    jornadasExtra.forEach((j) => {
       const turno = j.turno === "noche" ? "noche" : "manana";
-      const enVentana = idxJor >= ventanaInicio;
 
-      // 1) Mirar posición (1..46) vigente en la lista antes de recalcular
       const campoOrden = j.dia === "miercoles"
         ? "prob_miercoles"
         : (j.dia === "domingo" ? "prob_domingo" : determinarCampoDiaPorFecha(j.fecha));
@@ -134,19 +171,29 @@ function recalcularConJornadasExtra() {
       asistSet.forEach((idAsist) => {
         const pos = posAntes[idAsist];
         if (pos >= 1 && pos <= 46) {
-          if (enVentana) {
-            if (turno === "noche") {
-              posNoche[pos - 1] += 1;
-            } else {
-              posManana[pos - 1] += 1;
-            }
-          }
           acertadas.push(pos);
         }
       });
 
       acertadas.sort((a, b) => a - b);
       j._posicionesAcertadas = acertadas;
+
+      // Sincronizar o actualizar registro equivalente en historialBruma
+      const existeIdx = historialBruma.findIndex(
+        (h) => h.fecha === j.fecha && (h.turno || "manana") === turno && JSON.stringify(h.asistentes || []) === JSON.stringify([...asistSet].sort((a,b)=>a-b))
+      );
+      const registroBruma = {
+        fecha: j.fecha,
+        turno,
+        dia: j.dia || determinarCampoDiaPorFecha(j.fecha),
+        asistentes: [...asistSet].sort((a, b) => a - b),
+        posiciones: acertadas
+      };
+      if (existeIdx >= 0) {
+        historialBruma[existeIdx] = registroBruma;
+      } else {
+        historialBruma.push(registroBruma);
+      }
 
       // 2) Actualizar faltas, porcentajes y conteo de jornadas
       totalJornadas += 1;
@@ -193,6 +240,25 @@ function recalcularConJornadasExtra() {
           dMie.setDate(dMie.getDate() + offMie);
           proxMie = dMie.toISOString().slice(0, 10);
         }
+      }
+    });
+  }
+
+  guardarHistorialBruma();
+  posManana = new Array(46).fill(0);
+  posNoche = new Array(46).fill(0);
+  if (historialBruma.length > 0) {
+    const winBrumaInicio = ventanaGrafico > 0 ? Math.max(0, historialBruma.length - ventanaGrafico) : 0;
+    historialBruma.forEach((h, idxH) => {
+      if (idxH >= winBrumaInicio) {
+        const turno = h.turno === "noche" ? "noche" : "manana";
+        (h.posiciones || []).forEach((pos) => {
+          const pNum = Number(pos);
+          if (pNum >= 1 && pNum <= 46) {
+            if (turno === "noche") posNoche[pNum - 1] += 1;
+            else posManana[pNum - 1] += 1;
+          }
+        });
       }
     });
   }
@@ -324,19 +390,39 @@ function guardarNuevaJornada(e) {
   msg.textContent = `Guardada ${fechaFinal} (${labelTurno}, ${parsedIds.length} asist.). Posiciones: ${puestosStr}.`;
 }
 
+function descargarArchivoJson(nombreArchivo, objetoDatos) {
+  const blob = new Blob([JSON.stringify(objetoDatos, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nombreArchivo;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 function exportarExtraJson() {
-  const payload = {
+  const hoy = new Date().toISOString().slice(0, 10);
+  const payloadJornadas = {
     jornadas: jornadasExtra,
     posiciones_manana_1_a_46: posManana,
     posiciones_noche_1_a_46: posNoche
   };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "jornadas_turnos_posiciones_46.json";
-  a.click();
-  URL.revokeObjectURL(url);
+  const payloadBruma = {
+    exportado_en: hoy,
+    historial_bruma: historialBruma,
+    posiciones_manana_1_a_46: posManana,
+    posiciones_noche_1_a_46: posNoche
+  };
+
+  descargarArchivoJson("jornadas_turnos_posiciones_46.json", payloadJornadas);
+  setTimeout(() => {
+    descargarArchivoJson(`bruma_total_${hoy}.json`, payloadBruma);
+  }, 220);
+
+  const msg = document.getElementById("msg-carga");
+  if (msg) {
+    msg.textContent = `Exportados: jornadas_turnos_posiciones_46.json y bruma_total_${hoy}.json.`;
+  }
 }
 
 function borrarTodasExtra() {
@@ -348,7 +434,7 @@ function borrarTodasExtra() {
   renderizar();
   renderizarHistorialExtra();
   renderizarGraficoPosiciones();
-  document.getElementById("msg-carga").textContent = "Se borraron las jornadas y se reinició el gráfico.";
+  document.getElementById("msg-carga").textContent = "Se borraron las cargas pendientes; el historial de bruma y posiciones se mantiene.";
 }
 
 function calcularDensidadBruma(arr) {
@@ -376,7 +462,8 @@ function obtenerSerieActiva() {
 }
 
 function renderizarGraficoPosiciones() {
-  const tramo = ventanaGrafico > 0 ? jornadasExtra.slice(-ventanaGrafico) : jornadasExtra;
+  const fuenteBruma = historialBruma.length > 0 ? historialBruma : jornadasExtra;
+  const tramo = ventanaGrafico > 0 ? fuenteBruma.slice(-ventanaGrafico) : fuenteBruma;
   const tramoFiltrado = filtroTurnoGrafico === "ambos"
     ? tramo
     : tramo.filter((j) => (filtroTurnoGrafico === "noche" ? j.turno === "noche" : j.turno !== "noche"));
@@ -638,6 +725,7 @@ function cambiarPestana(nombreTab) {
 async function iniciar() {
   try {
     jornadasExtra = cargarJornadasGuardadas();
+    historialBruma = cargarHistorialBruma();
     const [resMl, resNom] = await Promise.all([
       fetch("pronostico_ml.json", { cache: "no-store" }),
       fetch("nombres_46.json", { cache: "no-store" }).catch(() => null)
